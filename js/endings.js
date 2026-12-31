@@ -4,7 +4,8 @@
    Üç son: SON HATIRA, DÖNGÜ, HİÇ KİMSE.
    ========================================================================== */
 (function (HK) {
-  const { W, H } = HK;
+  const W = 480, H = 270; // sahneler bu boyuta göre çizilir
+  let stage = null;
   const R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   const sprite = (g, img, x, y, s = 3) => g.drawImage(img, Math.round(x - (img.width * s) / 2), Math.round(y - img.height * s), img.width * s, img.height * s);
   const rain = (g, t, n, a) => {
@@ -184,7 +185,8 @@
         },
         draw(g) {
           if (card) {
-            R(g, '#020203', 0, 0, W, H);
+            const W = HK.W, narrow = W < 400;
+            R(g, '#020203', 0, -HK.oy, W, HK.H);
             const F = HK.Font;
             F.draw(g, 'SON ' + E.num + ' / 3', W / 2, 40, { align: 'center', color: '#77737a' });
             F.draw(g, E.title, W / 2, 62, { scale: 4, align: 'center', color: E.color });
@@ -192,16 +194,24 @@
             [['Süre', m + ':' + s], ['Silinen yankı', String(stats.kills)], ['Gerçeğin parçaları', stats.truth + ' / ' + HK.KEY_DOCS.length],
               ['Okunan belge', stats.docs + ' / ' + Object.keys(HK.DOCS).length], ['Kesilen seans', String(stats.deaths)],
               ['Görülen sonlar', Object.keys(HK.Meta.data.endings).length + ' / 3']].forEach(([k, v], j) => {
-              F.draw(g, k, 150, 122 + j * 15, { color: '#8a867a' });
-              F.draw(g, v, 330, 122 + j * 15, { align: 'right', color: '#e8e3d4' });
+              F.draw(g, k, narrow ? 40 : 150, 122 + j * 15, { color: '#8a867a' });
+              F.draw(g, v, narrow ? 230 : 330, 122 + j * 15, { align: 'right', color: '#e8e3d4' });
             });
             if (t > 1.2) F.draw(g, '[E] jenerik', W / 2, 244, { align: 'center', color: '#77737a' });
             return;
           }
-          SCENES[scene](g, st);
-          const rows = HK.Font.wrap(E.pages[i][1], 420);
+          const W = HK.W, narrow = W < 400;
+          if (narrow) {
+            // dikeyde sahne küçültülür, yazı altına gelir
+            if (!stage) stage = HK.canvas(480, 270);
+            SCENES[scene](stage.g, st);
+            R(g, '#020203', 0, -HK.oy, W, HK.H);
+            g.drawImage(stage, 0, 0, W, 152);
+          } else SCENES[scene](g, st);
+          const rows = HK.Font.wrap(E.pages[i][1], narrow ? W - 20 : 420);
           const h = rows.length * 13 + 14;
-          R(g, 'rgba(2,2,3,0.86)', 0, H - h - 8, W, h + 8);
+          const H = narrow ? 164 + h + 8 : 270;
+          if (!narrow) R(g, 'rgba(2,2,3,0.86)', 0, H - h - 8, W, h + 8);
           let left = shown | 0;
           rows.forEach((r, j) => {
             HK.Font.draw(g, r.slice(0, Math.max(0, left)), W / 2 - HK.Font.width(r) / 2, H - h + j * 13, { color: '#e8e3d4' });

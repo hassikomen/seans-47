@@ -6,7 +6,9 @@
    görünürlük çokgeniyle kırpılır.
    ========================================================================== */
 (function (HK) {
-  const { W, H, T, TAU } = HK;
+  const { T, TAU } = HK;
+  let W, H;
+  HK.onSize(() => ({ W, H } = HK));
   const radial = new Map(), cones = new Map(), glows = new Map();
   let dark = null;
 
@@ -130,7 +132,7 @@
      * Dünya koordinatlarıyla verilir.
      */
     render(g, lights, ambient, camX, camY) {
-      if (!dark) dark = HK.canvas(W, H);
+      if (!dark || dark.width !== W || dark.height !== H) dark = HK.canvas(W, H);
       const d = dark.g;
       d.globalCompositeOperation = 'source-over';
       d.clearRect(0, 0, W, H);

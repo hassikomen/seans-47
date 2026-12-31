@@ -4,7 +4,9 @@
    Oyun durumu, bölüm yükleme, güncelleme döngüsü ve çizim.
    ========================================================================== */
 (function (HK) {
-  const { W, H, T } = HK;
+  const { T } = HK;
+  let W, H;
+  HK.onSize(() => ({ W, H } = HK));
   const R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 
   const fresh = () => ({
@@ -546,7 +548,7 @@
     if (tgt && !HK.Dialogue.busy && !p.dead && !HK.UI.top()) {
       const tx = tgt.tiles ? tgt.cx : tgt.x, ty = tgt.tiles ? tgt.ry : tgt.y;
       const label = '[E] ' + promptFor(tgt), w = HK.Font.width(label);
-      const x = HK.clamp(Math.round(tx - cam.x), w / 2 + 6, W - w / 2 - 6), y = HK.clamp(Math.round(ty - cam.y) - 34, 46, H - 52);
+      const x = HK.clamp(Math.round(tx - cam.x), w / 2 + 6, W - w / 2 - 6), y = HK.clamp(Math.round(ty - cam.y) - 34, HK.top + 46, H - HK.pad - (W < 400 ? 84 : 52));
       R(g, 'rgba(3,3,5,0.82)', Math.round(x - w / 2) - 4, y - 4, w + 8, 14);
       HK.Font.draw(g, label, x, y, { align: 'center', color: '#e8e3d4' });
       if (G.holdT > 0) { R(g, '#000', x - 31, y + 12, 62, 4); R(g, '#d4ac3a', x - 30, y + 13, Math.round((60 * G.holdT) / tgt.hold), 2); }
@@ -554,8 +556,9 @@
     HK.UI.hud(g);
     if (G.titleT > 0) {
       const a = Math.min(1, G.titleT, (3.4 - G.titleT) * 2);
-      HK.Font.draw(g, G.level.chapter, W / 2, 52, { align: 'center', color: '#86222a', alpha: a });
-      HK.Font.draw(g, G.level.name, W / 2, 66, { align: 'center', color: '#e8e3d4', scale: 3, alpha: a });
+      const big = HK.Font.width(G.level.name, 3) > W - 12 ? 2 : 3, ty = HK.top + (W < 400 ? 20 : 0);
+      HK.Font.draw(g, G.level.chapter, W / 2, 52 + ty, { align: 'center', color: '#86222a', alpha: a });
+      HK.Font.draw(g, G.level.name, W / 2, 66 + ty, { align: 'center', color: '#e8e3d4', scale: big, alpha: a });
     }
     HK.Dialogue.draw(g);
   }
@@ -609,6 +612,7 @@
     addEventListener('error', (e) => stats.errors.push(String(e.message)));
 
     HK.Audio.ambience('menu');
+    if (HK.Touch) HK.Touch.init();
     let t = 0;
     HK.UI.push({
       name: 'boot', opaque: true,
@@ -618,10 +622,11 @@
         if (t > 0.3 && (I.mouse.hit || Object.keys(I.hits).length)) { HK.Audio.init(); HK.Audio.play('tape'); HK.toMenu(); }
       },
       draw(g) {
-        R(g, '#030305', 0, 0, W, H);
+        R(g, '#030305', 0, -HK.oy, W, H);
+        const say = (s, y, o) => HK.Font.wrap(s, W - 16).forEach((r, i) => HK.Font.draw(g, r, W / 2, y + i * 12, o));
         HK.Font.draw(g, 'SEANS 47', W / 2, 90, { scale: 3, align: 'center', color: '#e8e3d4' });
-        HK.Font.draw(g, 'Kulaklıkla, karanlık bir odada oynaman önerilir.', W / 2, 136, { align: 'center', color: '#8a867a' });
-        HK.Font.draw(g, 'Ani sesler, parlamalar ve rahatsız edici temalar içerir.', W / 2, 152, { align: 'center', color: '#8a867a' });
+        say('Kulaklıkla, karanlık bir odada oynaman önerilir.', 128, { align: 'center', color: '#8a867a' });
+        say('Ani sesler, parlamalar ve rahatsız edici temalar içerir.', 158, { align: 'center', color: '#8a867a' });
         HK.Font.draw(g, 'Başlamak için tıkla ya da bir tuşa bas', W / 2, 200, { align: 'center', color: '#c4545c', alpha: 0.55 + Math.sin(t * 3) * 0.45 });
       },
     });

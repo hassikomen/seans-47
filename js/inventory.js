@@ -4,7 +4,8 @@
    Eşya sayımı ve envanter ekranı (eşyalar, belgeler, kasetler).
    ========================================================================== */
 (function (HK) {
-  const { W, H } = HK;
+  let W, H;
+  HK.onSize(() => ({ W, H } = HK));
   const R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 
   const ICONS = {
@@ -44,8 +45,12 @@
         if (tab === 0) return Object.keys(HK.G.items).filter((id) => HK.ITEMS[id]);
         return tab === 1 ? HK.G.docs : HK.G.tapes;
       };
-      const rowAt = (mx, my) => (mx >= 40 && mx < 210 && my >= 62 && my < 62 + 13 * 13 ? Math.floor((my - 62) / 13) : -1);
-      const top = () => HK.clamp(sel - 12, 0, Math.max(0, list().length - 13));
+      // yerleşim: yatayda liste ve ayrıntı yan yana, dikeyde alt alta
+      const lay = () => (W < 400
+        ? { x: 6, lw: 258, rows: 9, hx: 8, rx: W - 8, px: 6, py: 186, pw: 258, ph: 170, msg: 362, foot: 378 }
+        : { x: 40, lw: 170, rows: 13, hx: 40, rx: W - 40, px: 222, py: 62, pw: 218, ph: 166, msg: 236, foot: 252 });
+      const rowAt = (mx, my) => { const L = lay(); return mx >= L.x && mx < L.x + L.lw && my >= 62 && my < 62 + 13 * L.rows ? Math.floor((my - 62) / 13) : -1; };
+      const top = () => { const n = lay().rows; return HK.clamp(sel - n + 1, 0, Math.max(0, list().length - n)); };
       const use = () => {
         const id = list()[sel];
         if (!id) return;
@@ -71,49 +76,51 @@
           const r = rowAt(m.x, m.y);
           if (m.moved && r >= 0 && r + top() < n) sel = r + top();
           if (m.hit) {
-            TABS.forEach((_, i) => { if (m.x >= 40 + i * 90 && m.x < 120 + i * 90 && m.y >= 36 && m.y < 52) { tab = i; sel = 0; HK.Audio.play('uiOk'); } });
+            const tx = lay().x;
+            TABS.forEach((_, i) => { if (m.x >= tx + i * 88 && m.x < tx + 82 + i * 88 && m.y >= 36 && m.y < 52) { tab = i; sel = 0; HK.Audio.play('uiOk'); } });
             if (r >= 0 && r + top() < n) { sel = r + top(); use(); }
-            if (m.x > W - 110 && m.y > H - 34) HK.UI.pop();
+            if (m.x > lay().rx - 70 && m.y > lay().foot - 16) HK.UI.pop();
           }
           if (I.pressed('Enter', 'KeyE', 'Space')) use();
         },
         draw(g) {
-          g.fillStyle = 'rgba(2,2,4,0.93)'; g.fillRect(0, 0, W, H);
-          F.draw(g, 'ENVANTER', 40, 14, { scale: 2, color: '#e8e3d4' });
-          F.draw(g, 'Hatırlanan: ' + HK.G.docs.filter((d) => HK.DOCS[d].key).length + ' parça', W - 40, 20, { color: '#77737a', align: 'right' });
+          const L = lay(), ix = L.px + 8, iw = L.pw - 18;
+          g.fillStyle = 'rgba(2,2,4,0.93)'; g.fillRect(0, -HK.oy, W, H);
+          F.draw(g, 'ENVANTER', L.hx, 14, { scale: 2, color: '#e8e3d4' });
+          F.draw(g, 'Hatırlanan: ' + HK.G.docs.filter((d) => HK.DOCS[d].key).length + ' parça', L.rx, 20, { color: '#77737a', align: 'right' });
           TABS.forEach((name, i) => {
-            HK.UI.panel(g, 40 + i * 90, 36, 82, 16, i === tab);
-            F.draw(g, name, 81 + i * 90, 41, { align: 'center', color: i === tab ? '#e8e3d4' : '#77737a' });
+            HK.UI.panel(g, L.x + i * 88, 36, 82, 16, i === tab);
+            F.draw(g, name, L.x + 41 + i * 88, 41, { align: 'center', color: i === tab ? '#e8e3d4' : '#77737a' });
           });
           const items = list(), t0 = top();
-          if (!items.length) F.draw(g, '— boş —', 46, 66, { color: '#4a4750' });
-          items.slice(t0, t0 + 13).forEach((id, i) => {
+          if (!items.length) F.draw(g, '— boş —', L.x + 6, 66, { color: '#4a4750' });
+          items.slice(t0, t0 + L.rows).forEach((id, i) => {
             const y = 62 + i * 13, on = i + t0 === sel;
-            if (on) { g.fillStyle = '#2a1418'; g.fillRect(40, y - 1, 170, 13); }
+            if (on) { g.fillStyle = '#2a1418'; g.fillRect(L.x, y - 1, L.lw, 13); }
             let label = tab === 0 ? HK.ITEMS[id].name : tab === 1 ? HK.DOCS[id].title : HK.TAPES[id].title;
             if (tab === 0 && HK.ITEMS[id].stack) label += ' ×' + Inv.count(id);
-            F.draw(g, label, 46, y + 2, { color: on ? '#e8e3d4' : '#a9a498' });
+            F.draw(g, label, L.x + 6, y + 2, { color: on ? '#e8e3d4' : '#a9a498' });
           });
-          HK.UI.panel(g, 222, 62, 218, 166);
+          HK.UI.panel(g, L.px, L.py, L.pw, L.ph);
           const id = items[sel];
           if (id) {
             if (tab === 0) {
-              g.drawImage(HK.icon(HK.ITEMS[id].icon), 230, 70, 48, 48);
-              F.wrap(HK.ITEMS[id].name, 146).forEach((r, i) => F.draw(g, r, 286, 82 + i * 12, { color: '#d4ac3a' }));
-              F.wrap(HK.ITEMS[id].desc, 200).forEach((r, i) => F.draw(g, r, 230, 128 + i * 12));
+              g.drawImage(HK.icon(HK.ITEMS[id].icon), ix, L.py + 8, 48, 48);
+              F.wrap(HK.ITEMS[id].name, iw - 54).forEach((r, i) => F.draw(g, r, ix + 56, L.py + 20 + i * 12, { color: '#d4ac3a' }));
+              F.wrap(HK.ITEMS[id].desc, iw).forEach((r, i) => F.draw(g, r, ix, L.py + 66 + i * 12));
             } else if (tab === 1) {
-              F.draw(g, HK.DOCS[id].title, 230, 72, { color: '#d4ac3a' });
-              F.wrap(HK.DOCS[id].text, 200).slice(0, 10).forEach((r, i) => F.draw(g, r, 230, 90 + i * 12, { color: '#a9a498' }));
-              F.draw(g, '[E] tamamını oku', 230, 214, { color: '#77737a' });
+              F.draw(g, HK.DOCS[id].title, ix, L.py + 10, { color: '#d4ac3a' });
+              F.wrap(HK.DOCS[id].text, iw).slice(0, 10).forEach((r, i) => F.draw(g, r, ix, L.py + 28 + i * 12, { color: '#a9a498' }));
+              F.draw(g, '[E] tamamını oku', ix, L.py + L.ph - 14, { color: '#77737a' });
             } else {
-              F.draw(g, HK.TAPES[id].title, 230, 72, { color: '#d4ac3a' });
-              F.draw(g, '[E] yeniden dinle', 230, 214, { color: '#77737a' });
-              g.drawImage(HK.icon('cassette'), 299, 110, 64, 64);
+              F.draw(g, HK.TAPES[id].title, ix, L.py + 10, { color: '#d4ac3a' });
+              F.draw(g, '[E] yeniden dinle', ix, L.py + L.ph - 14, { color: '#77737a' });
+              g.drawImage(HK.icon('cassette'), L.px + L.pw / 2 - 32, L.py + 48, 64, 64);
             }
           }
-          if (msgT > 0) F.draw(g, msg, W / 2, 236, { align: 'center', color: '#a9c0b2' });
-          F.draw(g, 'A/D sekme · W/S seç · E kullan', 40, 252, { color: '#4a4750' });
-          F.draw(g, '[ESC] geri', W - 40, 252, { color: '#77737a', align: 'right' });
+          if (msgT > 0) F.draw(g, msg, W / 2, L.msg, { align: 'center', color: '#a9c0b2' });
+          F.draw(g, 'A/D sekme · W/S seç · E kullan', L.hx, L.foot, { color: '#4a4750' });
+          F.draw(g, '[ESC] geri', L.rx, L.foot + (W < 400 ? 12 : 0), { color: '#77737a', align: 'right' });
         },
       });
     },

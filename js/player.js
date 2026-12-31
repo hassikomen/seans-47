@@ -78,6 +78,8 @@
           const ax = m.x + HK.Cam.x - this.x, ay = m.y + HK.Cam.y - (this.y - 8);
           if (Math.hypot(ax, ay) > 3) this.angle = Math.atan2(ay, ax);
         } else if (moving) this.angle = Math.atan2(my, mx);
+        const t = HK.Touch && HK.Touch.angle(this);
+        if (t !== null && t !== undefined) this.angle = t;
       }
 
       if (input && (m.right || I.down('KeyF')) && this.battery > 1) {

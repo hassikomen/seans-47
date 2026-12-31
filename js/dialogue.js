@@ -4,7 +4,8 @@
    Konuşma kutusu, altyazı, kaset dinleme ve belge okuma ekranları.
    ========================================================================== */
 (function (HK) {
-  const { W, H } = HK;
+  let W, H;
+  HK.onSize(() => ({ W, H } = HK));
   const F = () => HK.Font;
   const CPS = 46;
 
@@ -67,24 +68,25 @@
     draw(g) {
       if (this.queue.length) {
         const line = this.queue[0], v = HK.VOICES[line.who];
-        const rows = F().wrap(line.text, 372);
+        const narrow = W < 400, x = narrow ? 6 : 42, pw = W - x * 2;
+        const rows = F().wrap(line.text, pw - 24);
         const h = Math.max(46, 24 + rows.length * 12);
-        const x = 42, y = H - h - 40;
-        HK.UI.panel(g, x, y, W - 84, h);
+        const y = H - HK.pad - h - (narrow ? 78 : 40);
+        HK.UI.panel(g, x, y, pw, h);
         if (v.name) F().draw(g, v.name, x + 10, y + 7, { color: v.color });
         let left = Math.floor(this.shown);
         rows.forEach((r, i) => {
           F().draw(g, r.slice(0, Math.max(0, left)), x + 10, y + (v.name ? 21 : 12) + i * 12, { color: '#e8e3d4' });
           left -= r.length + 1;
         });
-        if (this.shown >= line.text.length && (performance.now() / 400 | 0) % 2) F().draw(g, '▶', x + W - 100, y + h - 12, { color: '#86222a' });
+        if (this.shown >= line.text.length && (performance.now() / 400 | 0) % 2) F().draw(g, '▶', x + pw - 16, y + h - 12, { color: '#86222a' });
       } else if (this.subs.length) {
         const line = this.subs[0], v = HK.VOICES[line.who];
         const text = (v.name ? v.name + ': ' : '') + line.text;
-        const rows = F().wrap(text, 340);
+        const rows = F().wrap(text, Math.min(340, W - 16));
         const pre = v.name ? v.name.length + 2 : 0;
         let left = pre + Math.floor(this.subShown);
-        let y = H - 50 - rows.length * 12;
+        let y = H - HK.pad - (W < 400 ? 84 : 50) - rows.length * 12;
         for (const r of rows) {
           const wpx = F().width(r);
           g.fillStyle = 'rgba(3,3,5,0.72)';
@@ -118,7 +120,7 @@
           }
         },
         draw(g) {
-          g.fillStyle = 'rgba(2,2,4,0.9)'; g.fillRect(0, 0, W, H);
+          g.fillStyle = 'rgba(2,2,4,0.9)'; g.fillRect(0, -HK.oy, W, H);
           const cx = W / 2, cy = 88;
           g.fillStyle = '#07070a'; g.fillRect(cx - 92, cy - 52, 184, 104);
           g.fillStyle = '#3a3840'; g.fillRect(cx - 90, cy - 50, 180, 100);
@@ -139,14 +141,15 @@
             const amp = shown < tape.lines[i].length ? Math.random() * 9 + 1 : 1;
             g.fillStyle = '#d4ac3a'; g.fillRect(cx - 58 + k * 3, Math.round(cy + 37 - amp), 2, Math.round(amp * 2));
           }
-          const rows = F().wrap(tape.lines[i], 390);
+          const narrow = W < 400;
+          const rows = F().wrap(tape.lines[i], Math.min(390, W - 16));
           let left = Math.floor(shown);
           rows.forEach((r, j) => {
             F().draw(g, r.slice(0, Math.max(0, left)), cx - F().width(r) / 2, 172 + j * 14, { color: '#e8e3d4' });
             left -= r.length + 1;
           });
-          F().draw(g, (i + 1) + ' / ' + tape.lines.length, cx, 232, { color: '#4a4750', align: 'center' });
-          F().draw(g, '[E] devam     [ESC] kaseti durdur', cx, 250, { color: '#77737a', align: 'center' });
+          F().draw(g, (i + 1) + ' / ' + tape.lines.length, cx, narrow ? 286 : 232, { color: '#4a4750', align: 'center' });
+          F().draw(g, '[E] devam     [ESC] kaseti durdur', cx, narrow ? 304 : 250, { color: '#77737a', align: 'center' });
         },
       });
     },
@@ -154,8 +157,9 @@
     /* ---- Belge ekranı --------------------------------------------------- */
     readDoc(id, onDone) {
       const doc = HK.DOCS[id];
-      const rows = F().wrap(doc.text, 270);
-      const VIS = 15;
+      const DW = Math.min(308, W - 12);
+      const rows = F().wrap(doc.text, DW - 38);
+      const VIS = W < 400 ? 22 : 15;
       let scroll = 0, t = 0;
       HK.Audio.play('paper');
       HK.UI.push({
@@ -171,8 +175,8 @@
           }
         },
         draw(g) {
-          g.fillStyle = 'rgba(2,2,4,0.86)'; g.fillRect(0, 0, W, H);
-          const x = 86, y = 18, w = 308, h = 232;
+          g.fillStyle = 'rgba(2,2,4,0.86)'; g.fillRect(0, -HK.oy, W, H);
+          const w = DW, x = Math.round((W - w) / 2), h = 52 + VIS * 12, y = VIS > 15 ? -20 : 18;
           const news = doc.style === 'news', report = doc.style === 'report';
           const paper = news ? '#b4ad97' : report ? '#aeb4ac' : '#c9c1a8';
           g.fillStyle = '#000'; g.fillRect(x + 4, y + 4, w, h);
@@ -184,8 +188,8 @@
           g.fillStyle = '#53131a'; g.fillRect(x + 18, y + 25, w - 36, 1);
           rows.slice(scroll, scroll + VIS).forEach((r, i) => F().draw(g, r, x + 18, y + 32 + i * 12, { color: '#1b1716', shadow: null }));
           if (scroll + VIS < rows.length) F().draw(g, '↓', x + w - 16, y + h - 16, { color: '#53131a', shadow: null });
-          if (doc.key) F().draw(g, '● gerçeğin bir parçası', x + w - 16, y + 14, { color: '#86222a', shadow: null, align: 'right' });
-          F().draw(g, '[E] kapat', W / 2, 256, { color: '#77737a', align: 'center' });
+          if (doc.key) F().draw(g, '● gerçeğin bir parçası', x + w - 16, W < 400 ? y + 4 : y + 14, { color: '#86222a', shadow: null, align: 'right' });
+          F().draw(g, '[E] kapat', W / 2, y + h + 6, { color: '#77737a', align: 'center' });
         },
       });
     },

@@ -4,10 +4,12 @@
    Bulmaca ekranları: tuş takımı, şalter panosu, frekans ayarı, seçim.
    ========================================================================== */
 (function (HK) {
-  const { W, H } = HK;
+  let W, H;
+  HK.onSize(() => ({ W, H } = HK));
   const R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const inside = (m, x, y, w, h) => m.x >= x && m.x < x + w && m.y >= y && m.y < y + h;
-  const veil = (g) => R(g, 'rgba(2,2,4,0.88)', 0, 0, W, H);
+  const veil = (g) => R(g, 'rgba(2,2,4,0.88)', 0, -HK.oy, W, H);
+  const shift = () => (W < 400 ? (W - 480) / 2 : 0); // 480'e göre çizilen pano ortalanır
 
   const P = (HK.Puzzles = {
     keypad(title, code, onSolve) {
@@ -130,17 +132,19 @@
           if (I.pressed('ArrowRight', 'KeyD')) turn(sel, 1);
           for (let i = 0; i < 3; i++) {
             const y = 160 + i * 22;
-            if (inside(m, 120, y, 240, 18)) {
+            const mx = m.x - shift();
+            if (inside({ x: mx, y: m.y }, 120, y, 240, 18)) {
               if (m.moved) sel = i;
-              if (m.hit) turn(i, m.x < W / 2 ? -1 : 1);
+              if (m.hit) turn(i, mx < 240 ? -1 : 1);
               if (m.wheel) turn(i, -m.wheel);
             }
           }
         },
         draw(g) {
           veil(g);
-          HK.UI.panel(g, 100, 16, 280, 220);
-          HK.Font.draw(g, 'SİNYAL EŞLEŞTİRME', W / 2, 26, { align: 'center', color: '#e8e3d4' });
+          g.translate(shift(), 0);
+          HK.UI.panel(g, W < 400 ? 106 : 100, 16, W < 400 ? 268 : 280, 220);
+          HK.Font.draw(g, 'SİNYAL EŞLEŞTİRME', 240, 26, { align: 'center', color: '#e8e3d4' });
           R(g, '#04100a', 116, 42, 248, 100);
           g.fillStyle = '#0d2a18';
           for (let x = 116; x < 364; x += 31) g.fillRect(x, 42, 1, 100);
@@ -156,7 +160,7 @@
             HK.Font.draw(g, '←', 216, y + 6); HK.Font.draw(g, '→', 342, y + 6);
             for (let k = 0; k < 10; k++) R(g, k <= val[i] ? '#d4ac3a' : '#2a2830', 230 + k * 11, y + 5, 8, 8);
           }
-          HK.Font.draw(g, done ? 'SİNYAL KİLİTLENDİ' : 'Yeşil çizgiyi kırmızının üstüne oturt · [ESC] vazgeç', W / 2, 248, { align: 'center', color: done ? '#8fe0a0' : '#77737a' });
+          HK.Font.wrap(done ? 'SİNYAL KİLİTLENDİ' : 'Yeşil çizgiyi kırmızının üstüne oturt · [ESC] vazgeç', W < 400 ? 250 : 420).forEach((r, i) => HK.Font.draw(g, r, 240, 248 + i * 12, { align: 'center', color: done ? '#8fe0a0' : '#77737a' }));
         },
       });
     },
@@ -165,7 +169,8 @@
     choice(title, options, opts = {}) {
       let sel = 0, t = 0, denied = '';
       const y0 = opts.y || 92;
-      const box = (i) => [W / 2 - 150, y0 + i * 40, 300, 34];
+      const tall = () => (W < 400 ? 48 : 34);
+      const box = (i) => { const bw = Math.min(300, W - 12); return [(W - bw) / 2, y0 + i * (tall() + 6), bw, tall()]; };
       const pick = (i) => {
         const o = options[i];
         if (o.locked) { HK.Audio.play('deny'); denied = o.locked; return; }
@@ -187,14 +192,14 @@
         },
         draw(g) {
           veil(g);
-          HK.Font.wrap(title, 400).forEach((r, i) => HK.Font.draw(g, r, W / 2, 34 + i * 14, { align: 'center', color: '#e8e3d4' }));
+          HK.Font.wrap(title, Math.min(400, W - 16)).forEach((r, i) => HK.Font.draw(g, r, W / 2, 34 + i * 14, { align: 'center', color: '#e8e3d4' }));
           options.forEach((o, i) => {
             const [x, y, w, h] = box(i);
             HK.UI.panel(g, x, y, w, h, i === sel);
             HK.Font.draw(g, o.locked ? o.label + '  (kilitli)' : o.label, W / 2, y + 7, { align: 'center', color: o.locked ? '#4a4750' : i === sel ? '#d4ac3a' : '#c9c4b4' });
-            HK.Font.draw(g, o.desc, W / 2, y + 21, { align: 'center', color: o.locked ? '#3a3840' : '#77737a' });
+            HK.Font.wrap(o.desc, w - 12).forEach((r, j) => HK.Font.draw(g, r, W / 2, y + 21 + j * 12, { align: 'center', color: o.locked ? '#3a3840' : '#77737a' }));
           });
-          if (denied) HK.Font.wrap(denied, 420).forEach((r, i) => HK.Font.draw(g, r, W / 2, y0 + options.length * 40 + 10 + i * 12, { align: 'center', color: '#c4545c' }));
+          if (denied) HK.Font.wrap(denied, Math.min(420, W - 16)).forEach((r, i) => HK.Font.draw(g, r, W / 2, y0 + options.length * (tall() + 6) + 10 + i * 12, { align: 'center', color: '#c4545c' }));
         },
       });
     },

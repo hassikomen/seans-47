@@ -28,6 +28,10 @@ Ses, tarayıcı kuralları gereği ilk tıklama ya da tuş basışından sonra b
 | TAB ya da I | Envanter (eşyalar, belgeler, kasetler) |
 | ESC ya da P | Duraklat |
 
+## Telefonda oynamak
+
+Oyun adresini telefonun tarayıcısında açın. Telefonda oyun dikey ekrana göre yerleşir. Ekranın sol yarısında parmağınızı kaydırarak yürüyün; kolu dışarı çekince koşarsınız. Sağ altta SALDIR, FENER, E, ŞARJÖR, SİLAH ve SARGI, sağ üstte ÇANTA ve duraklat düğmeleri vardır. SALDIR ya da FENER düğmesini sürükleyerek nişan alabilirsiniz; sürüklemezseniz saldırı en yakın hedefe döner.
+
 ## Kayıt
 
 - Oyun önemli noktalarda kendiliğinden kontrol noktası yazar.

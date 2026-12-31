@@ -5,7 +5,9 @@
    (CRT, parazit, kararma, geçiş).
    ========================================================================== */
 (function (HK) {
-  const { W, H, T } = HK;
+  const { T } = HK;
+  let W, H;
+  HK.onSize(() => ({ W, H } = HK));
   const MAX = 700;
   const parts = [];
   for (let i = 0; i < MAX; i++) parts.push({ on: false });
@@ -189,6 +191,7 @@
   let scan = null, vignette = null, grain = [], tmp = null;
   HK.Post = {
     onResize(k) {
+      if (vignette && (vignette.width !== W || vignette.height !== H)) { vignette = null; grain = []; }
       scan = HK.canvas(4, k);
       scan.g.fillStyle = 'rgba(0,0,0,0.2)';
       scan.g.fillRect(0, k - Math.max(1, Math.floor(k / 2.5)), 4, Math.max(1, Math.floor(k / 2.5)));

@@ -276,7 +276,9 @@
     tension: 0,
     ready: false,
     init() {
-      if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+      // iPhone: sessiz anahtarı açıkken de duyulsun; 'interrupted' durumundan da dön
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* desteklenmiyor */ }
+      if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       ctx = new AC();

@@ -6,8 +6,18 @@
 window.HK = window.HK || {};
 
 (function (HK) {
-  const W = 480, H = 270, T = 16, TAU = Math.PI * 2;
-  Object.assign(HK, { W, H, T, TAU });
+  let W = 480, H = 270;
+  const T = 16, TAU = Math.PI * 2;
+  // W×H iç çözünürlük; telefonda dikeyde değişir. pad: alttaki dokunmatik alan,
+  // top: üstteki düğme şeridi, oy: 270 yüksekliğe göre tasarlanmış ekranları ortalama payı.
+  Object.assign(HK, { W, H, T, TAU, pad: 0, top: 0, oy: 0 });
+  const sizeWatchers = [];
+  HK.onSize = (fn) => { sizeWatchers.push(fn); fn(); };
+  HK.setSize = (w, h) => {
+    if (w === W && h === H) return;
+    W = HK.W = w; H = HK.H = h;
+    sizeWatchers.forEach((fn) => fn());
+  };
 
   /* ---- Matematik -------------------------------------------------------- */
   HK.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -128,8 +138,16 @@ window.HK = window.HK || {};
     },
     resize() {
       const dpr = window.devicePixelRatio || 1;
+      const portrait = !!(HK.Touch && HK.Touch.on) && innerHeight > innerWidth;
+      HK.setSize(portrait ? 270 : 480, portrait ? HK.clamp(Math.round((270 * innerHeight) / innerWidth), 420, 600) : 270);
+      const unit = 270 / innerWidth, safe = portrait ? HK.Touch.safe() : null;
+      HK.pad = portrait ? Math.round((200 + safe.bottom) * unit) : 0;
+      HK.top = portrait ? Math.round((46 + safe.top) * unit) : 0;
+      HK.oy = portrait ? Math.round((H - 270) / 2) : 0;
+      if (this.view.width !== W || this.view.height !== H) { this.view.width = W; this.view.height = H; this.g.imageSmoothingEnabled = false; }
       const fit = Math.min(innerWidth / W, innerHeight / H);
-      this.k = HK.clamp(Math.round(fit * dpr), 1, 5);
+      // telefonda çözünürlüğü sınırla: akıcılık için
+      this.k = HK.clamp(Math.round(fit * dpr), 1, HK.Touch && HK.Touch.on ? 3 : 5);
       this.screen.width = W * this.k;
       this.screen.height = H * this.k;
       this.screen.style.width = Math.floor(W * fit) + 'px';
@@ -166,7 +184,9 @@ window.HK = window.HK || {};
     apply(dt) {
       const lw = HK.World.w * T, lh = HK.World.h * T;
       const cx = lw <= W ? (lw - W) / 2 : HK.clamp(this.fx - W / 2, 0, lw - W);
-      const cy = lh <= H ? (lh - H) / 2 : HK.clamp(this.fy - H / 2, 0, lh - H);
+      // dikeyde oyuncu, dokunmatik alanın üstünde kalan bölümün ortasında durur
+      const vh = H - HK.pad;
+      const cy = lh <= vh ? (lh - vh) / 2 : HK.clamp(this.fy - vh / 2, 0, lh - vh);
       this.shakeAmt = Math.max(0, this.shakeAmt - dt * (6 + this.shakeAmt * 5));
       this.kickX = HK.damp(this.kickX, 0, 14, dt);
       this.kickY = HK.damp(this.kickY, 0, 14, dt);
