@@ -73,14 +73,29 @@
       }
       return hit;
     },
+    /** Cisim şu anda bir duvarın ya da katı eşyanın içinde mi? Konumu değiştirmez. */
+    overlaps(e) {
+      const r = e.r - 0.05;
+      const hits = (rx, ry, rw, rh) => {
+        const dx = e.x - HK.clamp(e.x, rx, rx + rw), dy = e.y - HK.clamp(e.y, ry, ry + rh);
+        return dx * dx + dy * dy < r * r;
+      };
+      for (let y = Math.floor((e.y - r) / T); y <= Math.floor((e.y + r) / T); y++)
+        for (let x = Math.floor((e.x - r) / T); x <= Math.floor((e.x + r) / T); x++) if (this.solid(x, y) && hits(x * T, y * T, T, T)) return true;
+      return this.solids.some((s) => hits(s.x, s.y, s.w, s.h));
+    },
     /** Dairesel cismi alt adımlarla hareket ettirir; duvar boyunca kayar. */
     move(e, dx, dy) {
       const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 3));
       let hit = false;
-      for (let i = 0; i < steps; i++) {
-        e.x += dx / steps; hit = this.resolve(e) || hit;
-        e.y += dy / steps; hit = this.resolve(e) || hit;
-      }
+      const step = (sx, sy) => {
+        const px = e.x, py = e.y, wasClear = !this.overlaps(e);
+        e.x += sx; e.y += sy;
+        hit = this.resolve(e) || hit;
+        // Cisimden dar bir aralıkta bir engelden itilen gövde ötekinin içine girer: o adımı geri al.
+        if (wasClear && this.overlaps(e)) { e.x = px; e.y = py; hit = true; }
+      };
+      for (let i = 0; i < steps; i++) { step(dx / steps, 0); step(0, dy / steps); }
       return hit;
     },
     free(x, y, r) { const e = { x, y, r }; return !this.resolve(e); },
