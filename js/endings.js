@@ -151,6 +151,11 @@
       if (kind === 'dongu') HK.Meta.data.loops++;
       HK.Meta.save();
       HK.Save.clear();
+      const ribbons = HK.LEVEL_ORDER.filter((l) => G.flags['ribbon_' + l]).length;
+      // beş kurdeleyi de bulan, sonun ardından küçük bir sayfa daha görür
+      const pages = ribbons === 5
+        ? E.pages.concat([['black', 'Cebinde beş sarı kurdele. Her birinde aynı küçük el yazısı: "Ela. Yedi yaşında. Salıncağı, sütü ve annesini severdi."\nBir kayıt, bir insanı tek bir geceden ibaret bırakmasın diye.']])
+        : E.pages;
       G.playing = false;
       G.ending = kind;
       HK.UI.clear(); HK.Dialogue.clear(); HK.Audio.stopPhone(); HK.FX.clear();
@@ -158,6 +163,9 @@
       HK.Audio.ambience(kind === 'hickimse' ? 'silence' : 'ending');
       if (kind === 'hatira') HK.Audio.lullaby(0.16, 0.42);
       let i = 0, t = 0, st = 0, shown = 0, card = false, scene = E.pages[0][0];
+      const extra = [kind];
+      if (!stats.kills) extra.push('merhamet');
+      if (HK.Settings.data.diff === 2) extra.push('kabus');
       HK.UI.push({
         name: 'ending', pausesGame: true, opaque: true, kind,
         get page() { return i; },
@@ -169,16 +177,16 @@
             if (t > 1.2 && (I.pressed('KeyE', 'Enter', 'Space', 'Escape') || I.mouse.hit)) { HK.UI.pop(); HK.UI.credits(() => HK.toMenu()); }
             return;
           }
-          const text = E.pages[i][1];
+          const text = pages[i][1];
           const before = shown | 0;
           shown = Math.min(text.length, shown + dt * 36);
           if ((shown | 0) > before && (shown | 0) % 4 === 0) HK.Audio.voice(text[before] === '"' ? 'deniz' : 'radio');
           if ((I.pressed('KeyE', 'Enter', 'Space') || I.mouse.hit) && t > 0.3) {
             if (shown < text.length) shown = text.length;
-            else if (++i >= E.pages.length) { card = true; t = 0; HK.Audio.play('sting'); if (kind !== 'hickimse') HK.Audio.lullaby(0.14); }
+            else if (++i >= pages.length) { card = true; t = 0; HK.Audio.play('sting'); if (kind !== 'hickimse') HK.Audio.lullaby(0.14); extra.forEach(HK.unlock); }
             else {
               t = 0; shown = 0;
-              if (E.pages[i][0] !== scene) { scene = E.pages[i][0]; st = 0; HK.FX.staticAmt = 0.7; HK.Audio.play('static', 0.6); if (scene === 'stay') HK.Audio.lullaby(0.15, 0.4); if (kind === 'hatira' && i === 2) HK.Audio.play('brake'); }
+              if (pages[i][0] !== scene) { scene = pages[i][0]; st = 0; HK.FX.staticAmt = 0.7; HK.Audio.play('static', 0.6); if (scene === 'stay') HK.Audio.lullaby(0.15, 0.4); if (kind === 'hatira' && i === 2) HK.Audio.play('brake'); }
               else if (kind === 'hatira' && i === 2) HK.Audio.play('brake');
             }
           }
@@ -193,11 +201,12 @@
             const m = Math.floor(stats.time / 60), s = String(Math.floor(stats.time % 60)).padStart(2, '0');
             [['Süre', m + ':' + s], ['Silinen yankı', String(stats.kills)], ['Gerçeğin parçaları', stats.truth + ' / ' + HK.KEY_DOCS.length],
               ['Okunan belge', stats.docs + ' / ' + Object.keys(HK.DOCS).length], ['Kesilen seans', String(stats.deaths)],
-              ['Görülen sonlar', Object.keys(HK.Meta.data.endings).length + ' / 3']].forEach(([k, v], j) => {
-              F.draw(g, k, narrow ? 40 : 150, 122 + j * 15, { color: '#8a867a' });
-              F.draw(g, v, narrow ? 230 : 330, 122 + j * 15, { align: 'right', color: '#e8e3d4' });
+              ['Görülen sonlar', Object.keys(HK.Meta.data.endings).length + ' / 3'], ['Sarı kurdele', ribbons + ' / 5']].forEach(([k, v], j) => {
+              F.draw(g, k, narrow ? 40 : 150, 118 + j * 15, { color: '#8a867a' });
+              F.draw(g, v, narrow ? 230 : 330, 118 + j * 15, { align: 'right', color: '#e8e3d4' });
             });
             if (t > 1.2) F.draw(g, '[E] jenerik', W / 2, 244, { align: 'center', color: '#77737a' });
+            HK.UI.drawToast(g);
             return;
           }
           const W = HK.W, narrow = W < 400;
@@ -208,7 +217,7 @@
             R(g, '#020203', 0, -HK.oy, W, HK.H);
             g.drawImage(stage, 0, 0, W, 152);
           } else SCENES[scene](g, st);
-          const rows = HK.Font.wrap(E.pages[i][1], narrow ? W - 20 : 420);
+          const rows = HK.Font.wrap(pages[i][1], narrow ? W - 20 : 420);
           const h = rows.length * 13 + 14;
           const H = narrow ? 164 + h + 8 : 270;
           if (!narrow) R(g, 'rgba(2,2,3,0.86)', 0, H - h - 8, W, h + 8);
@@ -217,7 +226,7 @@
             HK.Font.draw(g, r.slice(0, Math.max(0, left)), W / 2 - HK.Font.width(r) / 2, H - h + j * 13, { color: '#e8e3d4' });
             left -= r.length + 1;
           });
-          if (shown >= E.pages[i][1].length && (performance.now() / 450 | 0) % 2) HK.Font.draw(g, '▶', W - 18, H - 16, { color: '#86222a' });
+          if (shown >= pages[i][1].length && (performance.now() / 450 | 0) % 2) HK.Font.draw(g, '▶', W - 18, H - 16, { color: '#86222a' });
         },
       });
     },

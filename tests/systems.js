@@ -330,7 +330,7 @@ window.LAB = {
       row('CRT efekti'); BOT.press('Enter', 2); out.crt = [S.crt, document.body.classList.contains('crt')];
       BOT.press('Escape', 4); out.back = HK.UI.top().name;
       return out;`);
-    check('ana menü: YENİ OYUN, DEVAM ET, AYARLAR, JENERİK', r.items.join() === 'YENİ OYUN,DEVAM ET,AYARLAR,JENERİK', r.items.join(', '));
+    check('ana menü: YENİ OYUN, DEVAM ET, AYARLAR, BAŞARIMLAR, JENERİK', r.items.join() === 'YENİ OYUN,DEVAM ET,AYARLAR,BAŞARIMLAR,JENERİK', r.items.join(', '));
     check('kayıt varken yeni oyun onay istiyor', r.confirm === 'choice');
     check('jenerik açılıyor', r.credits === 'credits');
     check('ayarlarda istenen seçeneklerin hepsi var', ['Genel ses', 'Müzik', 'Ses efektleri', 'Ekran sarsıntısı', 'CRT efekti', 'Tam ekran'].every((n) => r.settings.includes(n)), r.settings.join(', '));
@@ -404,6 +404,25 @@ window.LAB = {
     check('ESC duraklatıyor', await c.eval('!!HK.UI.top() && HK.UI.top().name === "pause"'));
     await c.key('Escape'); await sleep(200);
     check('ESC devam ettiriyor', await c.eval('!HK.UI.top()'));
+  });
+
+  await section('Yankı farkındalığı, zorluk ve keşif', async () => {
+    await boot();
+    const r = await run(`HK.newGame(); BOT.clear(); HK.UI.clear(); HK.G.load('l2'); HK.Dialogue.clear(); const G = HK.G, p = G.player; G.triggers.length = 0;
+      const e = G.enemies.find((q) => q.id === 'l2_sh1'); G.enemies.splice(0, G.enemies.length, e);
+      p.x = e.x + 60; p.y = e.y; p.invuln = 99; BOT.tick(40); const seen = { state: e.state, mark: e.mark };
+      p.x = 4 * 16; p.y = 9 * 16; const states = new Set(); for (let i = 0; i < 900; i++) { BOT.tick(1); states.add(e.state); }
+      const after = e.state; HK.Combat.noise(e.x + 40, e.y, 200);
+      return { seen, states: [...states], after, heard: e.state, rings: HK.Combat.rings.length };`);
+    check('yankı görünce kovalıyor ve işaret veriyor', r.seen.state === 'chase' && r.seen.mark === '!', r.seen.state);
+    check('izini kaybedince arıyor, sonra vazgeçiyor', r.states.includes('seek') && r.after === 'idle', r.states.join('>'));
+    check('gürültüye bakmaya gidiyor, halka çiziliyor', r.heard === 'seek' && r.rings > 0);
+    const d = await run(`HK.newGame(); HK.UI.clear(); const p = HK.G.player, out = []; for (const k of [0, 1, 2]) { HK.Settings.data.diff = k; p.hp = 100; p.invuln = 0; p.damage(20, 0); out.push(100 - p.hp); } HK.Settings.data.diff = 1; return out;`);
+    check('zorluk alınan hasarı ölçekliyor', d[0] < d[1] && d[1] < d[2], d.join(' / '));
+    const rib = await run(`return HK.LEVEL_ORDER.map((lv) => { HK.newGame(); HK.UI.clear(); HK.G.load(lv); HK.Dialogue.clear(); for (const d of HK.G.doors) HK.G.openDoor(d.id); const e = HK.G.ents.find((x) => x.id === 'ribbon_' + lv); try { BOT.path((x, y) => HK.dist(x, y, e.x, e.y) < 14); return true; } catch (err) { return false; } });`);
+    check('beş sarı kurdeleye de yürünebiliyor', rib.every(Boolean), rib.join(','));
+    const a = await run(`localStorage.clear(); HK.Meta.data.ach = {}; HK.newGame(); HK.UI.clear(); const G = HK.G; for (const l of HK.LEVEL_ORDER) G.flags['ribbon_' + l] = 1; G.flags.ribbon_l1 = 0; const e = G.ents.find((x) => x.id === 'ribbon_l1'); e.run(G, e); return Object.keys(HK.Meta.data.ach);`);
+    check('kurdele başarımları açılıyor', a.includes('ribbon1') && a.includes('ribbons'), a.join(', '));
   });
 
   await section('Performans', async () => {

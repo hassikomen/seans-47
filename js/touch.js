@@ -64,7 +64,7 @@
 
   /* ---- Katman --------------------------------------------------------- */
   const inGame = () => HK.G.playing && !HK.UI.top() && !HK.Dialogue.busy && !!HK.G.player && !HK.G.player.dead && !HK.G.transition;
-  const BACK_ON = new Set(['settings', 'credits', 'keypad', 'switches', 'frequency', 'inventory', 'doc', 'tape', 'choice', 'pause']);
+  const BACK_ON = new Set(['settings', 'credits', 'keypad', 'switches', 'frequency', 'inventory', 'doc', 'tape', 'choice', 'pause', 'achievements']);
 
   const el = (cls, parent, text) => {
     const e = document.createElement('div');

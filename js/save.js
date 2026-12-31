@@ -58,7 +58,28 @@
   };
 
   HK.Meta = {
-    data: Object.assign({ loops: 0, endings: {}, runs: 0 }, store.get(K.meta) || {}),
+    data: Object.assign({ loops: 0, endings: {}, runs: 0, ach: {} }, store.get(K.meta) || {}),
     save() { store.set(K.meta, this.data); },
+  };
+
+  /* Başarımlar kayıtlar silinse de kalır. secret: açılana kadar adı görünmez. */
+  HK.ACHIEVEMENTS = {
+    tape: { name: 'Kendi Sesin', desc: 'İlk kaseti dinle.' },
+    ribbon1: { name: 'Sarı İz', desc: 'İlk sarı kurdeleyi bul.' },
+    ribbons: { name: 'Beş Düğüm', desc: 'Beş sarı kurdelenin tamamını bul.' },
+    docs: { name: 'Arşivci', desc: 'Bir oyunda bütün belgeleri oku.' },
+    relays: { name: 'Sessizlik', desc: 'Vericiyi sustur.' },
+    hatira: { name: 'Son Hatıra', desc: 'O geceyi hatırla.', secret: true },
+    dongu: { name: 'Döngü', desc: 'Aramaya devam et.', secret: true },
+    hickimse: { name: 'Hiç Kimse', desc: 'İkiniz de gidin.', secret: true },
+    merhamet: { name: 'Kimseyi Silme', desc: 'Hiçbir yankıyı yok etmeden bir sona ulaş.', secret: true },
+    kabus: { name: 'Uykusuz', desc: 'Kâbus zorluğunda bir sona ulaş.' },
+  };
+  HK.unlock = (id) => {
+    const a = HK.ACHIEVEMENTS[id];
+    if (!a || HK.Meta.data.ach[id]) return;
+    HK.Meta.data.ach[id] = 1;
+    HK.Meta.save();
+    HK.UI.toast('★ Başarım: ' + a.name, 3);
   };
 })(window.HK);

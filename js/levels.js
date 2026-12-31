@@ -60,6 +60,28 @@
 
   const LV = (HK.LEVELS = {});
 
+  /* Gizli koleksiyon: her bölümde Ela'nın bir kurdelesi. */
+  const RIBBONS = {
+    l1: ['Annem saçımı bağlarken hep aynı şarkıyı mırıldanırdı.'],
+    l2: ['Karşıdan karşıya geçerken önce sola bak, derdi annem. Baktım.'],
+    l3: ['Hastanede herkes fısıldıyor. Annem hiç fısıldamaz.'],
+    l4: ['Annemin işi insanlara unutturmak. Beni unutturmasın.'],
+    l5: ['Seni affetmek zorunda değilim. Ama adımı hatırla.'],
+  };
+  const ribbon = (B, lv, x, y) => B.use('ribbon_' + lv, x, y, {
+    prompt: 'Sarı kurdeleyi al', prop: 'yellowRibbon', reach: 18,
+    visible: (G) => !G.flag('ribbon_' + lv),
+    run: (G) => {
+      G.set('ribbon_' + lv);
+      HK.Audio.play('pickup'); HK.Audio.lullaby(0.07, 0.26);
+      const n = Object.keys(RIBBONS).filter((k) => G.flag('ribbon_' + k)).length;
+      HK.UI.toast('Sarı kurdele: ' + n + ' / 5');
+      G.sub('ela', '"' + RIBBONS[lv][0] + '"');
+      HK.unlock('ribbon1');
+      if (n === 5) HK.unlock('ribbons');
+    },
+  });
+
   /* ======================================================================
      BÖLÜM 1 — APARTMAN
      ====================================================================== */
@@ -260,6 +282,7 @@
           G.sub('none', 'Fenerini gözlerine tut: SAĞ TIK (ya da F). Vurmak zorunda değilsin.');
         },
       });
+      ribbon(B, 'l1', 12, 26);
       B.exit(40, 25, 3, 4, 'l2');
     },
   };
@@ -303,6 +326,16 @@
       B.rect(35, 32, 6, 1, 'F');
       B.rect(14, 16, 4, 2, '~'); B.rect(46, 13, 5, 2, '~'); B.rect(26, 36, 2, 3, '~'); B.rect(5, 12, 3, 2, '~'); B.rect(62, 9, 2, 3, '~');
       B.rect(10, 23, 3, 1, 'G'); B.rect(17, 23, 3, 1, 'G'); B.rect(44, 23, 3, 1, 'G'); B.rect(51, 23, 4, 1, 'G');
+      // gizli geçit: kaldırımdan karanlığa açılan dar aralık ve unutulmuş bir oda
+      B.rect(4, 23, 1, 6, 's');
+      B.room(1, 28, 7, 8, ',');
+      B.set(4, 28, 's');
+      B.text(4, 30.2, 'BURAYI HATIRLIYOR MUSUN', '#8a867a');
+      B.prop('boxes', 2, 33); B.prop('chairFallen', 5, 32.4);
+      B.light(4.5, 33, 40, { color: '#d4ac3a', flicker: 'soft', intensity: 0.55 });
+      B.item('l2_secret_med', 2.2, 30.2, 'medkit');
+      B.item('l2_secret_ammo', 6, 34, 'ammo_p', 8);
+      ribbon(B, 'l2', 4, 34);
       B.door('l2_pharm', 14, 23, { floor: ',' });
       B.door('l2_back', 15, 33, { floor: ',' });
       B.door('l2_shop', 48, 23, { floor: '.' });
@@ -682,6 +715,7 @@
       });
       B.text(10, 41, 'O HÂLÂ NEFES ALIYORDU', '#77202a');
 
+      ribbon(B, 'l3', 17, 38);
       B.exit(31, 5, 7, 4, 'l4');
       B.light(34, 7, 64, { color: '#c4545c', flicker: 'soft' });
     },
@@ -826,6 +860,7 @@
       B.item('l4_shells2', 54, 36, 'ammo_s', 4);
       B.item('l4_med3', 54, 38, 'medkit');
       B.enemy('l4_cr2', 'crawler', 46, 38);
+      ribbon(B, 'l4', 45, 38);
 
       /* ofis */
       B.prop('desk', 65, 12); B.prop('chair', 66, 14); B.prop('shelf', 68, 10); B.prop('shelf', 70, 10);
@@ -857,6 +892,7 @@
     G.killRelay(i);
     if (G.relaysDown >= 3) {
       G.set('relays');
+      HK.unlock('relays');
       const boss = G.enemies.find((e) => e.kind === 'grief');
       if (boss && !boss.dead) boss.dissolve();
       HK.Combat.shots.length = 0;
@@ -927,6 +963,7 @@
         },
       });
       B.enemy('l5_sh1', 'shadow', 27, 36);
+      ribbon(B, 'l5', 3, 37);
 
       /* üçüncü hatıra: hastane */
       B.prop('hbed', 21, 17); B.prop('iv', 23, 17.4); B.prop('cabinet', 28, 16.6);

@@ -93,7 +93,7 @@
             F.draw(g, name, L.x + 41 + i * 88, 41, { align: 'center', color: i === tab ? '#e8e3d4' : '#77737a' });
           });
           const items = list(), t0 = top();
-          if (!items.length) F.draw(g, '— boş —', L.x + 6, 66, { color: '#4a4750' });
+          if (!items.length) F.draw(g, '— boş —', L.x + 6, 66, { color: '#77737a' });
           items.slice(t0, t0 + L.rows).forEach((id, i) => {
             const y = 62 + i * 13, on = i + t0 === sel;
             if (on) { g.fillStyle = '#2a1418'; g.fillRect(L.x, y - 1, L.lw, 13); }
@@ -119,7 +119,7 @@
             }
           }
           if (msgT > 0) F.draw(g, msg, W / 2, L.msg, { align: 'center', color: '#a9c0b2' });
-          F.draw(g, 'A/D sekme · W/S seç · E kullan', L.hx, L.foot, { color: '#4a4750' });
+          F.draw(g, 'A/D sekme · W/S seç · E kullan', L.hx, L.foot, { color: '#77737a' });
           F.draw(g, '[ESC] geri', L.rx, L.foot + (W < 400 ? 12 : 0), { color: '#77737a', align: 'right' });
         },
       });

@@ -271,9 +271,11 @@
       if (t.after) t.after(G);
     } else if (t.kind === 'doc') {
       if (!G.hasDoc(t.doc)) { G.docs.push(t.doc); G.taken[t.id] = 1; }
+      if (G.docs.length >= Object.keys(HK.DOCS).length) HK.unlock('docs');
       HK.Dialogue.readDoc(t.doc);
     } else if (t.kind === 'tape') {
       if (!G.hasTape(t.tape)) G.tapes.push(t.tape);
+      HK.unlock('tape');
       G.taken[t.id] = 1;
       G.ents.splice(G.ents.indexOf(t), 1);
       if (t.onTake) t.onTake(G);

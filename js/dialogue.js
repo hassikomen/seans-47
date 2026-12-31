@@ -148,7 +148,7 @@
             F().draw(g, r.slice(0, Math.max(0, left)), cx - F().width(r) / 2, 172 + j * 14, { color: '#e8e3d4' });
             left -= r.length + 1;
           });
-          F().draw(g, (i + 1) + ' / ' + tape.lines.length, cx, narrow ? 286 : 232, { color: '#4a4750', align: 'center' });
+          F().draw(g, (i + 1) + ' / ' + tape.lines.length, cx, narrow ? 286 : 232, { color: '#77737a', align: 'center' });
           F().draw(g, '[E] devam     [ESC] kaseti durdur', cx, narrow ? 304 : 250, { color: '#77737a', align: 'center' });
         },
       });

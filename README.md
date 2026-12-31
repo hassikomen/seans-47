@@ -45,7 +45,9 @@ Oyun adresini telefonun tarayıcısında açın. Telefonda oyun dikey ekrana gö
 - Dört yankı türü (takip eden, aniden atılan, yaklaşınca kaybolan, sese gelen) ve bir final varlığı
 - Üç silah, 14 belge, 5 kaset, çalan telefonlar, radyo yayınları, duvar yazıları
 - Şifreli kutu ve kapı, sigorta panosu, şalterler, döngüye giren koridor, frekans eşleştirme
-- Ayarlar: genel ses, müzik, ses efektleri, parlaklık, ekran sarsıntısı, CRT efekti, tam ekran
+- Ayarlar: genel ses, müzik, ses efektleri, parlaklık, ekran sarsıntısı, CRT efekti, tam ekran, zorluk (Hikâye / Normal / Kâbus), yön ipucu
+- Yankılar görür, duyar, iz kaybedince son gördükleri yeri arar; baş üstü işaretleri (! ? ve saldırı çubuğu) niyetlerini gösterir
+- Her bölümde saklı bir sarı kurdele, gizli bir geçit ve 10 başarım
 
 ## Klasör yapısı
 
@@ -85,7 +87,7 @@ node tests/systems.js   # hareket, çarpışma, savaş, yapay zekâ, kayıt, men
 
 ## Bilinen eksikler
 
-- Yalnızca masaüstü: klavye ve fare gerekir; dokunmatik ve oyun kolu desteği yok.
+- Oyun kolu desteği yok. Telefon düzeni gerçek bir cihazda (özellikle iPhone Safari) denenmedi.
 - Seslendirme yok. Konuşmalar, radyo ve telefon sesleri sentezlenmiş mırıltıdır; sözler ekranda yazar.
 - Bütün sesler ve müzik sentezdir, kayıt kullanılmadı.
 - Animasyonlar sade: kısa yürüme döngüleri; ölen yankılar parçacık olup dağılır, ayrı ölüm karesi yoktur.

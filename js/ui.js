@@ -101,7 +101,7 @@
           items.forEach((it, i) => {
             const yy = y + i * step, on = i === this.sel, off = it.disabled && it.disabled();
             const label = typeof it.label === 'function' ? it.label() : it.label;
-            const color = off ? '#3a3840' : on ? '#e8e3d4' : '#8a867a';
+            const color = off ? '#55515c' : on ? '#e8e3d4' : '#8a867a';
             if (on) {
               const [rx, ry, rw, rh] = this.rect(i);
               R(g, 'rgba(94,21,25,0.42)', rx, ry, rw, rh);
@@ -148,7 +148,32 @@
           R(g, 'rgba(2,2,4,0.93)', 0, -HK.oy, W, H);
           F().draw(g, 'AYARLAR', W / 2, 30, { scale: 3, align: 'center', color: '#e8e3d4' });
           menu.draw(g);
-          F().draw(g, '←/→ değiştir · [ESC] geri', W / 2, 244, { align: 'center', color: '#4a4750' });
+          F().draw(g, '←/→ değiştir · [ESC] geri', W / 2, 244, { align: 'center', color: '#77737a' });
+        },
+      });
+    },
+
+    /* ---- Başarımlar ----------------------------------------------------- */
+    achievements() {
+      const list = Object.entries(HK.ACHIEVEMENTS), got = HK.Meta.data.ach;
+      let t = 0;
+      UI.push({
+        name: 'achievements', pausesGame: true,
+        update(dt) {
+          const I = HK.Input; t += dt;
+          if (t > 0.2 && (I.pressed('Escape', 'Enter', 'KeyE', 'Space') || I.mouse.hit)) { HK.Audio.play('ui'); UI.pop(); }
+        },
+        draw(g) {
+          R(g, 'rgba(2,2,4,0.95)', 0, -HK.oy, W, H);
+          const narrow = W < 400, x = narrow ? 14 : 70, step = narrow ? 30 : 19;
+          F().draw(g, 'BAŞARIMLAR', W / 2, narrow ? -30 : 16, { scale: 2, align: 'center', color: '#e8e3d4' });
+          F().draw(g, list.filter(([id]) => got[id]).length + ' / ' + list.length, W / 2, narrow ? -10 : 36, { align: 'center', color: '#77737a' });
+          list.forEach(([id, a], i) => {
+            const y = (narrow ? 8 : 52) + i * step, on = !!got[id];
+            F().draw(g, (on ? '★ ' : '· ') + (on || !a.secret ? a.name : '? ? ?'), x, y, { color: on ? '#d4ac3a' : '#8a867a' });
+            F().draw(g, on || !a.secret ? a.desc : 'Gizli.', narrow ? x + 12 : x + 130, narrow ? y + 12 : y, { color: on ? '#c9c4b4' : '#66626e' });
+          });
+          F().draw(g, '[ESC] geri', W / 2, narrow ? 320 : 252, { align: 'center', color: '#77737a' });
         },
       });
     },
@@ -186,7 +211,7 @@
             }
           }
           R(g, '#030305', 0, H - 20, W, 20);
-          F().draw(g, 'BOŞLUK: hızlandır · [ESC] geri', W / 2, H - 13, { align: 'center', color: '#4a4750' });
+          F().draw(g, 'BOŞLUK: hızlandır · [ESC] geri', W / 2, H - 13, { align: 'center', color: '#77737a' });
         },
       });
     },
@@ -209,8 +234,9 @@
         { label: 'YENİ OYUN', run: newGame },
         { label: 'DEVAM ET', disabled: () => !has(), run: () => { const d = HK.Save.latest(); if (d) { UI.clear(); HK.continueGame(d); } } },
         { label: 'AYARLAR', run: () => UI.settings() },
+        { label: 'BAŞARIMLAR', run: () => UI.achievements() },
         { label: 'JENERİK', run: () => UI.credits() },
-      ], () => W / 2, () => 164 + HK.oy, W < 400 ? 24 : 19, 150);
+      ], () => W / 2, () => 158 + HK.oy, W < 400 ? 24 : 17, 150);
       if (has()) menu.sel = 1;
       const drops = Array.from({ length: 150 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: 220 + Math.random() * 160 }));
       const greet = HK.Meta.data.loops > 0 ? 'Yine sen.  (Döngü: ' + HK.Meta.data.loops + ')' : has() ? 'Geri döndün.' : '';
@@ -258,8 +284,8 @@
           F().draw(g, 'Herkes gitti. Ama biri hâlâ burada.', W / 2, 128 + o, { align: 'center', color: '#c4545c' });
           menu.draw(g);
           if (greet) F().draw(g, greet, W / 2, H - 28, { align: 'center', color: '#77737a', alpha: 0.6 + Math.sin(t * 2) * 0.3 });
-          F().draw(g, 'W/S · FARE · ENTER', 8, H - 14, { color: '#3a3840' });
-          F().draw(g, '2039', W - 8, H - 14, { color: '#3a3840', align: 'right' });
+          F().draw(g, 'W/S · FARE · ENTER', 8, H - 14, { color: '#66626e' });
+          F().draw(g, '2039', W - 8, H - 14, { color: '#66626e', align: 'right' });
         },
       });
     },

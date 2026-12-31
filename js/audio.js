@@ -186,6 +186,11 @@
       const pan = HK.rand(-0.9, 0.9);
       for (let i = 0; i < HK.randi(3, 6); i++) burst({ t: t + i * 0.52, to, f: 260, v: 0.2 * v * (1 - i * 0.1), d: 0.09, pan, rev: 0.9 });
     },
+    tick(t, v, to) { for (let i = 0; i < 4; i++) burst({ t: t + i * 0.5, to, type: 'bandpass', f: i % 2 ? 2100 : 2700, q: 14, v: 0.16 * v, d: 0.025, rev: 0.3 }); },
+    sign(t, v, to) { for (let i = 0; i < 3; i++) tone({ t: t + i * 0.55, to, type: 'triangle', f: HK.rand(300, 340), f1: 270, v: 0.06 * v, a: 0.06, d: 0.3, lp: 1400, rev: 0.8 }); },
+    siren(t, v, to) { for (let i = 0; i < 3; i++) tone({ t: t + i * 1.1, to, type: 'sine', f: 520, f1: 690, v: 0.035 * v, a: 0.5, d: 0.6, lp: 900, rev: 1 }); },
+    monitor(t, v, to) { for (let i = 0; i < 3; i++) tone({ t: t + i * 0.9, to, f: 988, v: 0.05 * v, a: 0.01, d: 0.12, rev: 0.7 }); },
+    machine(t, v, to) { for (let i = 0; i < 4; i++) { tone({ t: t + i * 0.62, to, f: 70, f1: 40, v: 0.3 * v, d: 0.2, rev: 0.7 }); burst({ t: t + i * 0.62 + 0.3, to, type: 'bandpass', f: 1500, q: 3, v: 0.08 * v, d: 0.12, rev: 0.7 }); } },
     creak(t, v, to) { tone({ t, to, type: 'sawtooth', f: HK.rand(60, 90), f1: HK.rand(100, 150), v: 0.07 * v, a: 0.3, d: 0.6, lp: 500, q: 10, rev: 0.9 }); },
   };
 
@@ -195,10 +200,10 @@
   /* ---- Ortam ------------------------------------------------------------ */
   const PROFILES = {
     menu: { root: 38, drone: 0.11, rain: 0.11, wind: 0.04, scale: [0, 3, 7, 8, 12, 14], music: 0.9, events: { farStep: 0.03, creak: 0.03 }, thunder: 0.012 },
-    apartment: { root: 40, drone: 0.08, rain: 0.035, rainMuffle: 800, wind: 0, scale: [0, 3, 5, 7, 10, 12], music: 0.55, events: { farStep: 0.045, creak: 0.09, drip: 0.05 }, thunder: 0.015 },
-    streets: { root: 36, drone: 0.09, rain: 0.2, wind: 0.09, scale: [0, 2, 3, 7, 8, 12], music: 0.65, events: { farStep: 0.05, drip: 0.08, static: 0.012 }, thunder: 0.03 },
-    hospital: { root: 41, drone: 0.1, rain: 0.02, rainMuffle: 500, wind: 0, hum: 0.02, scale: [0, 1, 5, 7, 8, 12], music: 0.6, events: { drip: 0.16, creak: 0.07, farStep: 0.05, whisper: 0.015 } },
-    facility: { root: 33, drone: 0.14, rain: 0, wind: 0.02, hum: 0.05, scale: [0, 1, 6, 7, 11, 13], music: 0.7, events: { static: 0.035, spark: 0.04, whisper: 0.03, creak: 0.04 } },
+    apartment: { root: 40, drone: 0.08, rain: 0.035, rainMuffle: 800, wind: 0, scale: [0, 3, 5, 7, 10, 12], music: 0.55, events: { farStep: 0.045, creak: 0.09, drip: 0.05, tick: 0.12 }, thunder: 0.015, prog: [[0, 7, 15], [-4, 3, 12], [-2, 5, 12], [-5, 2, 10]] },
+    streets: { root: 36, drone: 0.09, rain: 0.2, wind: 0.09, scale: [0, 2, 3, 7, 8, 12], music: 0.65, events: { farStep: 0.05, drip: 0.08, static: 0.012, sign: 0.05, siren: 0.012 }, thunder: 0.03, prog: [[0, 7, 14], [-5, 2, 10], [-7, 0, 8], [-2, 5, 12]] },
+    hospital: { root: 41, drone: 0.1, rain: 0.02, rainMuffle: 500, wind: 0, hum: 0.02, scale: [0, 1, 5, 7, 8, 12], music: 0.6, events: { drip: 0.16, creak: 0.07, farStep: 0.05, whisper: 0.015, monitor: 0.07 }, prog: [[0, 6, 13], [1, 8, 12], [-4, 1, 8], [0, 5, 11]] },
+    facility: { root: 33, drone: 0.14, rain: 0, wind: 0.02, hum: 0.05, scale: [0, 1, 6, 7, 11, 13], music: 0.7, events: { static: 0.035, spark: 0.04, whisper: 0.03, creak: 0.04, machine: 0.08 }, prog: [[0, 1, 7], [-1, 6, 13], [-6, 0, 7], [-5, 2, 8]] },
     signal: { root: 31, drone: 0.16, rain: 0, wind: 0.07, hum: 0.025, scale: [0, 3, 7, 10, 14, 15], music: 1, events: { whisper: 0.07, static: 0.03 }, lullaby: 0.02 },
     silence: { root: 33, drone: 0.02, rain: 0, wind: 0.02, scale: [0, 7, 12], music: 0.2, events: {} },
     ending: { root: 45, drone: 0.05, rain: 0, wind: 0.02, scale: [0, 3, 7, 10, 12, 15], music: 1, events: {} },
@@ -387,10 +392,14 @@
       if (!amb) return;
       const p = amb.p;
       if (now >= amb.nextChord) {
-        const ch = PROG[amb.chordIndex++ % PROG.length];
+        const prog = p.prog || PROG;
+        const ch = prog[amb.chordIndex++ % prog.length];
         const dur = HK.rand(8, 11);
-        if (p.music > 0.15) pad(now + 0.05, p.root, ch, 0.021 * p.music, dur, amb.mus);
-        amb.nextChord = now + dur * 0.82;
+        // her dizinin ardından bir süre yalnızca ortam kalır (sessizlik de bir ses)
+        const rest = amb.chordIndex % (prog.length * 2) === 0 && ambName !== 'menu' && ambName !== 'ending';
+        if (p.music > 0.15 && !rest) pad(now + 0.05, p.root, ch, 0.021 * p.music, dur, amb.mus);
+        amb.nextChord = now + dur * (rest ? 2 : 0.82);
+        if (rest) amb.nextNote = now + dur;
       }
       if (now >= amb.nextNote) {
         const n = p.root + 36 + HK.pick(p.scale);

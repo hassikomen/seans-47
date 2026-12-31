@@ -128,6 +128,11 @@
       const d = HK.dist(ox, oy, this.x, this.y);
       this.moving = d > 0.05;
       this.anim += d / 7;
+      // duyulabilen adımlar: karanlıkta yaklaşanı kulak seçer
+      if (this.alerted && Math.floor(this.anim / 2) !== this.stepN) {
+        this.stepN = Math.floor(this.anim / 2);
+        HK.Audio.at('step', this.x, this.y, this.kind === 'listener' ? 0.9 : 0.45, { surface: this.kind === 'crawler' ? 'metal' : 'soft' });
+      }
       if (Math.abs(this.x - ox) > 0.08) this.face = this.x > ox ? 1 : -1;
     }
     wander(dt) {
