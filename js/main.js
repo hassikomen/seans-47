@@ -13,7 +13,7 @@
     playing: false, levelId: null, level: null, flags: {}, items: {}, docs: [], tapes: [], taken: {}, dead: {},
     kills: 0, playTime: 0, deaths: 0, player: null, enemies: [], ents: [], hittables: [], triggers: [], lights: [],
     props: [], doors: [], emitters: [], ghosts: [], exits: [], flow: null, flowT: 0, hitStop: 0, objFlash: 0,
-    titleT: 0, transition: null, deathT: 0, target: null, holdT: 0, relaysDown: 0, loopCount: 0, hauntT: 45, lastObj: null, ending: null,
+    titleT: 0, transition: null, deathT: 0, target: null, holdT: 0, relaysDown: 0, loopCount: 0, stuckT: 0, hauntT: 45, lastObj: null, ending: null,
   });
 
   const G = (HK.G = fresh());
@@ -166,7 +166,7 @@
       G.player.x = at.x; G.player.y = at.y; G.player.kx = G.player.ky = 0;
       HK.Cam.snap(at.x, at.y);
       G.flow = null; G.flowT = 0; G.transition = null; G.target = null; G.deathT = 0; G.loopCount = 0; G.hauntT = HK.rand(30, 60);
-      G.titleT = 3.4; G.lastObj = G.objective();
+      G.titleT = 3.4; G.lastObj = G.objective(); G.stuckT = 0;
       HK.Audio.ambience(def.audio);
       HK.Audio.tension = 0;
     },
@@ -389,7 +389,8 @@
     HK.Audio.tension = HK.damp(HK.Audio.tension, Math.min(1, near), 2.5, dt);
 
     const obj = G.objective();
-    if (obj !== G.lastObj) { G.lastObj = obj; G.objFlash = 2.2; }
+    if (obj !== G.lastObj) { G.lastObj = obj; G.objFlash = 2.2; G.stuckT = 0; }
+    else G.stuckT += dt;
 
     HK.FX.updateWorld(dt);
     HK.Cam.follow(p.x + (I.usedMouse ? (I.mouse.x - W / 2) * 0.2 : 0), p.y - 8 + (I.usedMouse ? (I.mouse.y - H / 2) * 0.2 : 0), dt, 7);
@@ -489,7 +490,7 @@
         list.push([e.y, () => g.drawImage(HK.icon(HK.ITEMS[e.item].icon), Math.round(e.x - 8 - cx), Math.round(e.y - 12 - cy))]);
       }
     }
-    for (const e of G.enemies) if (!e.dead) list.push([e.y, () => e.draw(g, cx, cy)]);
+    for (const e of G.enemies) if (!e.dead || (e.deadT < 0.6 && e.kind !== 'grief')) list.push([e.y, () => e.draw(g, cx, cy)]);
     for (const gh of G.ghosts) {
       list.push([gh.y, () => {
         const sheet = HK.Sprites[gh.sheet];
@@ -541,6 +542,25 @@
     HK.FX.drawWords(g, cx, cy);
   }
 
+  /* Yön ipucu: görev uzun süre değişmediyse ekran kenarına yakın küçük bir ok. */
+  const HINT_AFTER = 40;
+  function drawHint(g) {
+    if (!HK.Settings.data.hint || G.stuckT < HINT_AFTER || HK.UI.top() || HK.Dialogue.busy || G.player.dead) return;
+    const o = G.level.objectives.find(([, done]) => !done(G));
+    const at = o && o[2] && o[2](G);
+    if (!at) return;
+    const dx = at[0] * T + 8 - HK.Cam.x, dy = at[1] * T + 8 - HK.Cam.y;
+    if (HK.dist(at[0] * T + 8, at[1] * T + 8, G.player.x, G.player.y) < 70) return;
+    const a = Math.atan2(dy - H / 2, dx - W / 2), r = Math.min(Math.min(W, H) * 0.32, Math.hypot(dx - W / 2, dy - H / 2));
+    const x = W / 2 + Math.cos(a) * r, y = H / 2 + Math.sin(a) * r;
+    g.globalAlpha = 0.45 + Math.sin(HK.FX.time * 3) * 0.2;
+    for (let i = 0; i < 6; i++) {
+      // ok ucu: iki kanat
+      for (const s of [-1, 1]) R(g, '#d4ac3a', x - Math.cos(a) * i + Math.cos(a + Math.PI / 2) * s * i * 0.8 - 1, y - Math.sin(a) * i + Math.sin(a + Math.PI / 2) * s * i * 0.8 - 1, 2, 2);
+    }
+    g.globalAlpha = 1;
+  }
+
   function renderPlay(g, dt) {
     renderWorld(g, dt);
     const cam = HK.Cam, p = G.player;
@@ -554,8 +574,10 @@
       if (G.holdT > 0) { R(g, '#000', x - 31, y + 12, 62, 4); R(g, '#d4ac3a', x - 30, y + 13, Math.round((60 * G.holdT) / tgt.hold), 2); }
     }
     HK.UI.hud(g);
+    drawHint(g);
     if (G.titleT > 0) {
       const a = Math.min(1, G.titleT, (3.4 - G.titleT) * 2);
+      R(g, 'rgba(2,2,4,' + (0.62 * a).toFixed(2) + ')', 0, 45 + HK.top + (W < 400 ? 20 : 0), W, 48);
       const big = HK.Font.width(G.level.name, 3) > W - 12 ? 2 : 3, ty = HK.top + (W < 400 ? 20 : 0);
       HK.Font.draw(g, G.level.chapter, W / 2, 52 + ty, { align: 'center', color: '#86222a', alpha: a });
       HK.Font.draw(g, G.level.name, W / 2, 66 + ty, { align: 'center', color: '#e8e3d4', scale: big, alpha: a });

@@ -67,9 +67,9 @@
     id: 'l1', chapter: 'BÖLÜM 1', name: 'APARTMAN', theme: 'apartment', audio: 'apartment',
     ambient: 0.9, rain: 0, fog: 0, next: 'l2',
     objectives: [
-      ['Kasetçaları bul ve kaseti dinle.', (G) => G.hasTape('t1')],
-      ['Daireden çıkmanın yolunu bul.', (G) => G.has('homekey')],
-      ['Dış kapıdan çık, merdivenden aşağı in.', () => false],
+      ['Kasetçaları bul ve kaseti dinle.', (G) => G.hasTape('t1'), () => [19.6, 6.4]],
+      ['Daireden çıkmanın yolunu bul.', (G) => G.has('homekey'), () => [11.6, 24]],
+      ['Dış kapıdan çık, merdivenden aşağı in.', () => false, (G) => (G.player.x < 28 * T ? [28, 8] : G.player.y < 24 * T ? [31, 24] : [41, 26.5])],
     ],
     intro(G) {
       G.say([
@@ -271,11 +271,11 @@
     id: 'l2', chapter: 'BÖLÜM 2', name: 'BOŞ SOKAKLAR', theme: 'streets', audio: 'streets',
     ambient: 0.86, rain: 1, fog: 1, next: 'l3',
     objectives: [
-      ['Kuzeydoğudaki hastane kapısına ulaş.', (G) => G.flag('saw_gate') || G.flag('power')],
-      ['Kapıda elektrik yok. Bir sigorta bul.', (G) => G.has('fuse') || G.flag('power')],
-      ['Sigortayı arka bahçedeki panoya tak.', (G) => G.flag('power')],
-      ['Kapının şifresini bul: saat kaçtı?', (G) => G.flag('gate')],
-      ['Hastaneye gir.', () => false],
+      ['Kuzeydoğudaki hastane kapısına ulaş.', (G) => G.flag('saw_gate') || G.flag('power'), () => [62, 7]],
+      ['Kapıda elektrik yok. Bir sigorta bul.', (G) => G.has('fuse') || G.flag('power'), () => [9.4, 39.6]],
+      ['Sigortayı arka bahçedeki panoya tak.', (G) => G.flag('power'), () => [39, 34]],
+      ['Kapının şifresini bul: saat kaçtı?', (G) => G.flag('gate'), () => [58, 7]],
+      ['Hastaneye gir.', () => false, () => [62, 2]],
     ],
     intro(G) {
       G.say([
@@ -515,10 +515,10 @@
     id: 'l3', chapter: 'BÖLÜM 3', name: 'HASTANE', theme: 'hospital', audio: 'hospital',
     ambient: 0.9, rain: 0, fog: 0.35, next: 'l4',
     objectives: [
-      ['Arşiv kanadı kilitli. Geçiş kartını ara: morg güneybatıda.', (G) => G.has('keycard')],
-      ['Arşivde kendi dosyanı bul.', (G) => G.hasDoc('d_file')],
-      ['Asansöre güç ver: hemşire odasındaki şalterler.', (G) => G.flag('lift')],
-      ['Asansörle aşağı in.', () => false],
+      ['Arşiv kanadı kilitli. Geçiş kartını ara: morg güneybatıda.', (G) => G.has('keycard'), () => [14.4, 34.2]],
+      ['Arşivde kendi dosyanı bul.', (G) => G.hasDoc('d_file'), () => [46.6, 18.3]],
+      ['Asansöre güç ver: hemşire odasındaki şalterler.', (G) => G.flag('lift'), () => [32.2, 15.3]],
+      ['Asansörle aşağı in.', () => false, () => [34, 6]],
     ],
     intro(G) {
       G.say([
@@ -694,9 +694,9 @@
     id: 'l4', chapter: 'BÖLÜM 4', name: 'YERALTI TESİSİ', theme: 'facility', audio: 'facility',
     ambient: 0.9, rain: 0, fog: 0.3, next: 'l5',
     objectives: [
-      ['Koridorun sonuna ulaş.', (G) => G.flag('loop_ok')],
-      ['Sinyal kilidini çöz. (Sunucu odası, kuzey)', (G) => G.flag('freq')],
-      ['Sinyale yürü. (Doğudaki ağır kapı)', () => false],
+      ['Koridorun sonuna ulaş.', (G) => G.flag('loop_ok'), () => [42, 20]],
+      ['Sinyal kilidini çöz. (Sunucu odası, kuzey)', (G) => G.flag('freq'), () => [51.6, 2.8]],
+      ['Sinyale yürü. (Doğudaki ağır kapı)', () => false, () => [70, 25]],
     ],
     intro(G) {
       G.say([
@@ -877,9 +877,9 @@
     id: 'l5', chapter: 'BÖLÜM 5', name: 'SİNYAL', theme: 'signal', audio: 'signal',
     ambient: 0.82, rain: 0, fog: 0.55, next: null,
     objectives: [
-      ['Hatıraların içinden yürü.', (G) => G.flag('arena')],
-      ['Vericinin üç rölesini sustur.', (G) => G.flag('relays')],
-      ['Karar ver.', () => false],
+      ['Hatıraların içinden yürü.', (G) => G.flag('arena'), () => [40, 19]],
+      ['Vericinin üç rölesini sustur.', (G) => G.flag('relays'), (G) => [[40, 10], [55, 10], [47, 26]].find((r, i) => !G.flag('relay' + i))],
+      ['Karar ver.', () => false, () => [48, 2.5]],
     ],
     intro(G) {
       G.say([

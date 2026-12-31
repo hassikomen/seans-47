@@ -13,9 +13,11 @@
   const C = (HK.Combat = {
     tracers: [],
     shots: [],   // düşman mermileri
-    clear() { this.tracers.length = 0; this.shots.length = 0; },
+    rings: [],   // duyulabilen gürültünün yarıçapı (oyuncu görsün)
+    clear() { this.tracers.length = 0; this.shots.length = 0; this.rings.length = 0; },
 
     noise(x, y, radius) {
+      if (C.rings.length < 8) C.rings.push({ x, y, r: radius * 0.75, t: 0 });
       for (const e of HK.G.enemies) e.hear(x, y, radius);
     },
 
@@ -113,6 +115,7 @@
 
     update(dt) {
       for (let i = C.tracers.length - 1; i >= 0; i--) if ((C.tracers[i].life -= dt) <= 0) C.tracers.splice(i, 1);
+      for (let i = C.rings.length - 1; i >= 0; i--) if ((C.rings[i].t += dt) > 0.45) C.rings.splice(i, 1);
       const p = HK.G.player;
       for (let i = C.shots.length - 1; i >= 0; i--) {
         const s = C.shots[i];
@@ -123,6 +126,16 @@
       }
     },
     draw(g, camX, camY) {
+      g.fillStyle = '#c9c4b4';
+      for (const n of C.rings) {
+        const k = n.t / 0.45, r = n.r * (0.3 + 0.7 * Math.sqrt(k)), dots = Math.max(16, Math.round(r / 5));
+        g.globalAlpha = 0.3 * (1 - k);
+        for (let i = 0; i < dots; i++) {
+          const a = (i / dots) * HK.TAU;
+          g.fillRect(Math.round(n.x - camX + Math.cos(a) * r), Math.round(n.y - camY + Math.sin(a) * r), 2, 1);
+        }
+      }
+      g.globalAlpha = 1;
       for (const t of C.tracers) line(g, t.x0 - camX, t.y0 - camY, t.x1 - camX, t.y1 - camY, '#e8d9a0', 1, 0.75);
       for (const s of C.shots) {
         const x = Math.round(s.x - camX), y = Math.round(s.y - camY - 6);

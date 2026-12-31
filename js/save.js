@@ -17,9 +17,12 @@
     del(key) { try { localStorage.removeItem(key); } catch (e) { /* depolama kapalı */ } },
   };
 
-  const DEFAULTS = { master: 0.8, music: 0.7, sfx: 0.8, shake: true, crt: true, bright: 0.5 };
+  const DEFAULTS = { master: 0.8, music: 0.7, sfx: 0.8, shake: true, crt: true, bright: 0.5, diff: 1, hint: true };
+  /* zorluk: alınan hasar ve yankı hızı çarpanları */
+  HK.DIFFICULTY = [{ name: 'HİKÂYE', dmg: 0.55, speed: 0.86 }, { name: 'NORMAL', dmg: 1, speed: 1 }, { name: 'KÂBUS', dmg: 1.5, speed: 1.14 }];
   HK.Settings = {
     data: Object.assign({}, DEFAULTS, store.get(K.settings) || {}),
+    get difficulty() { return HK.DIFFICULTY[this.data.diff] || HK.DIFFICULTY[1]; },
     save() { store.set(K.settings, this.data); },
     apply() {
       document.body.classList.toggle('crt', this.data.crt);

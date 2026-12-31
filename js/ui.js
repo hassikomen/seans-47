@@ -90,7 +90,8 @@
           if (!cur) return;
           const dir = (I.pressed('ArrowRight', 'KeyD') ? 1 : 0) - (I.pressed('ArrowLeft', 'KeyA') ? 1 : 0);
           if (dir) {
-            if (cur.slider) { cur.slider.set(HK.clamp(Math.round((cur.slider.get() + dir * 0.1) * 10) / 10, 0, 1)); HK.Audio.play('ui'); }
+            if (cur.choice) { cur.choice.step(dir); HK.Audio.play('ui'); }
+            else if (cur.slider) { cur.slider.set(HK.clamp(Math.round((cur.slider.get() + dir * 0.1) * 10) / 10, 0, 1)); HK.Audio.play('ui'); }
             else if (cur.toggle) { HK.Audio.play('uiOk'); cur.run(); }
           }
           if (I.pressed('Enter', 'Space', 'KeyE') && !cur.slider) { HK.Audio.play('uiOk'); cur.run(); }
@@ -106,9 +107,10 @@
               R(g, 'rgba(94,21,25,0.42)', rx, ry, rw, rh);
               R(g, '#86222a', rx, ry, 2, rh);
             }
-            if (it.slider || it.toggle) {
+            if (it.slider || it.toggle || it.choice) {
               F().draw(g, label, x - width / 2 + 10, yy, { color });
-              if (it.slider) {
+              if (it.choice) F().draw(g, it.choice.label(), x + 48, yy, { align: 'center', color: on ? '#d4ac3a' : '#a9a498' });
+              else if (it.slider) {
                 const v = it.slider.get();
                 for (let k = 0; k < 10; k++) R(g, k < Math.round(v * 10) ? (on ? '#d4ac3a' : '#8a7130') : '#2a2830', x + 8 + k * 8, yy, 6, 7);
               } else {
@@ -126,6 +128,7 @@
       const S = HK.Settings;
       const slider = (key) => ({ get: () => S.data[key], set: (v) => { S.data[key] = v; S.apply(); S.save(); if (key === 'sfx' || key === 'master') HK.Audio.play('pickup'); } });
       const toggle = (key) => () => { S.data[key] = !S.data[key]; S.apply(); S.save(); if (key === 'shake' && S.data.shake) HK.Cam.shake(4); };
+      const diff = { label: () => S.difficulty.name, step: (d) => { S.data.diff = (S.data.diff + d + 3) % 3; S.save(); } };
       const menu = UI.menu([
         { label: 'Genel ses', slider: slider('master') },
         { label: 'Müzik', slider: slider('music') },
@@ -134,8 +137,10 @@
         { label: 'Ekran sarsıntısı', toggle: () => S.data.shake, run: toggle('shake') },
         { label: 'CRT efekti', toggle: () => S.data.crt, run: toggle('crt') },
         { label: 'Tam ekran', toggle: () => !!document.fullscreenElement, run: () => HK.Display.toggleFullscreen() },
+        { label: 'Zorluk', choice: diff, run: () => diff.step(1) },
+        { label: 'Yön ipucu', toggle: () => S.data.hint, run: toggle('hint') },
         { label: 'GERİ', run: () => UI.pop() },
-      ], () => W / 2, 68, 21, 240);
+      ], () => W / 2, 60, 18, 240);
       UI.push({
         name: 'settings', pausesGame: true, menu,
         update() { if (HK.Input.pressed('Escape')) { HK.Audio.play('ui'); return UI.pop(); } menu.update(); },

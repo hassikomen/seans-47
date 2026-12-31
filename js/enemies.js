@@ -31,12 +31,31 @@
         id, kind, k, x, y, homeX: x, homeY: y, r: k.r, hitR: k.hitR, hp: opts.hp || k.hp,
         state: 'idle', t: Math.random() * 10, st: 0, cd: 0, anim: 0, flash: 0, face: 1,
         kx: 0, ky: 0, dead: false, deadT: 0, alpha: 1, stun: 0, seenT: 0, speakT: HK.rand(2, 6),
-        tx: x, ty: y, field: null, wanderT: 0, moving: false, opts,
+        tx: x, ty: y, field: null, wanderT: 0, moving: false, opts, mark: '', markT: 0,
       });
     }
     get targetable() { return !this.dead && this.state !== 'hidden' && this.kind !== 'grief'; }
     get alerted() { return !this.dead && this.state !== 'idle' && this.state !== 'hidden'; }
-    set(state) { this.state = state; this.st = 0; }
+    set(state) {
+      // oyuncunun okuyabileceği uyarı işaretleri: fark etti (!) ve arıyor (?)
+      if (state === 'chase' && (this.state === 'idle' || this.state === 'seek')) this.flag('!', 0.9);
+      if (state === 'seek' || (state === 'search' && this.state !== 'search')) this.flag('?', 1.6);
+      this.state = state; this.st = 0;
+    }
+    flag(mark, t) { this.mark = mark; this.markT = t; }
+    /** Bir noktayı kontrol etmeye git: ses ya da son görülen yer. */
+    seek(x, y) {
+      this.tx = x; this.ty = y;
+      this.field = HK.World.flow(Math.floor(x / T), Math.floor(y / T), this.field);
+      this.set('seek');
+    }
+    ai_seek(dt, speed) {
+      if (HK.dist(this.x, this.y, this.tx, this.ty) > 9 && this.st < 7) return this.go(dt, speed, this.tx, this.ty, this.field);
+      // vardı: kısa süre etrafına bakın, sonra vazgeç
+      if (this.st < 7) this.st = 7;
+      this.face = Math.sin(this.st * 3.2) > 0 ? 1 : -1;
+      if (this.st > 9.6) this.set('idle');
+    }
 
     say(force) {
       if (!force && this.speakT > 0) return;
@@ -57,8 +76,9 @@
         this.field = HK.World.flow(Math.floor(x / T), Math.floor(y / T), this.field);
         if (this.state !== 'search') { HK.Audio.at('growl', this.x, this.y, 0.9); this.say(true); }
         this.set('search');
-      } else if (this.state === 'idle') {
-        this.tx = x; this.ty = y; this.set('chase'); this.seenT = 3;
+      } else if (this.state === 'idle' || this.state === 'seek') {
+        // yerini bilmez; sesin geldiği yere bakmaya gider
+        this.seek(x, y);
       }
     }
 
@@ -72,7 +92,7 @@
       HK.FX.ink(this.x, this.y - this.k.height * 0.5, ang, 9);
       HK.Audio.at('hit', this.x, this.y, 0.8);
       if (this.hp <= 0) return this.die(ang);
-      if (this.state === 'idle') { this.set('chase'); this.seenT = 4; }
+      if (this.state === 'idle' || this.state === 'seek') { this.set('chase'); this.seenT = 4; }
       if (this.state === 'windup' && this.kind !== 'listener') { this.set('chase'); this.cd = 0.35; }
     }
 
@@ -92,6 +112,7 @@
       else if (field) a = HK.World.steer(field, this.x, this.y);
       if (a === null) a = Math.atan2(ty - this.y, tx - this.x);
       const ox = this.x, oy = this.y;
+      speed *= HK.Settings.difficulty.speed;
       HK.World.move(this, Math.cos(a) * speed * dt, Math.sin(a) * speed * dt);
       this.moved(dt, ox, oy);
     }
@@ -135,6 +156,7 @@
       const p = G.player, k = this.k;
       this.t += dt; this.st += dt; this.cd -= dt; this.speakT -= dt;
       this.flash = Math.max(0, this.flash - dt);
+      this.markT = Math.max(0, this.markT - dt);
       this.moving = false;
       if (this.kx || this.ky) {
         HK.World.move(this, this.kx * dt, this.ky * dt);
@@ -155,6 +177,7 @@
       }
 
       const sees = !p.dead && d < k.sight && HK.World.lineClear(this.x, this.y, p.x, p.y);
+      if (sees) { this.lx = p.x; this.ly = p.y; }
       this['ai_' + this.kind](dt, G, p, d, sees);
     }
 
@@ -162,9 +185,13 @@
       if (this.state === 'idle') {
         this.wander(dt);
         if (sees && (d < 112 || lit(p, this, 0.6, 150))) { this.set('chase'); this.seenT = 4; this.say(true); HK.Audio.at('growl', this.x, this.y, 0.7); }
+      } else if (this.state === 'seek') {
+        if (sees && (d < 112 || lit(p, this, 0.6, 150))) { this.set('chase'); this.seenT = 4; this.say(true); return; }
+        this.ai_seek(dt, this.k.speed * 0.85);
       } else if (this.state === 'chase') {
         this.seenT = sees ? 4 : this.seenT - dt;
-        if (this.seenT <= 0) return this.set('idle');
+        // görüşü kaybetti: kısa süre izini sürer, sonra son gördüğü yere bakar
+        if (this.seenT <= 2.4) return this.lx === undefined ? this.set('idle') : this.seek(this.lx, this.ly);
         if (this.tryAttack(p)) return;
         const surge = 1 + Math.max(0, Math.sin(this.t * 1.7)) * 0.3;
         if (d > this.k.reach) this.go(dt, this.k.speed * surge, p.x, p.y, G.flow);
@@ -177,9 +204,12 @@
     ai_crawler(dt, G, p, d, sees) {
       if (this.state === 'idle') {
         if (sees && d < 130) { this.set('chase'); this.seenT = 3; HK.Audio.at('growl', this.x, this.y, 0.8); }
+      } else if (this.state === 'seek') {
+        if (sees && d < 130) { this.set('chase'); this.seenT = 3; return; }
+        this.ai_seek(dt, this.k.speed);
       } else if (this.state === 'chase') {
         this.seenT = sees ? 3 : this.seenT - dt;
-        if (this.seenT <= 0) return this.set('idle');
+        if (this.seenT <= 1.2) return this.lx === undefined ? this.set('idle') : this.seek(this.lx, this.ly);
         if (sees && d < 100 && this.cd <= 0) { this.set('windup'); this.say(true); return; }
         this.go(dt, this.k.speed, p.x, p.y, G.flow);
       } else if (this.state === 'windup') {
@@ -289,7 +319,8 @@
     }
 
     draw(g, camX, camY) {
-      if (this.dead || this.state === 'hidden') return;
+      if (this.state === 'hidden') return;
+      if (this.dead) return this.drawDeath(g, camX, camY);
       let x = Math.round(this.x - camX), y = Math.round(this.y - camY);
       if (x < -40 || y < -20 || x > HK.W + 40 || y > HK.H + 60) return;
       g.fillStyle = 'rgba(0,0,0,0.4)';
@@ -317,12 +348,41 @@
       } else g.drawImage(img, left, top);
       g.globalAlpha = 1;
     }
+    /** Silinen yankı satır satır dağılır. */
+    drawDeath(g, camX, camY) {
+      const sheet = HK.Sprites[this.kind];
+      if (!sheet || this.deadT >= 0.6) return;
+      const img = (this.face > 0 ? sheet.white : sheet.whiteL)[0];
+      const k = this.deadT / 0.6;
+      const left = Math.round(this.x - camX - img.width / 2), top = Math.round(this.y - camY) - img.height + 1;
+      g.globalAlpha = 1 - k;
+      for (let r = 0; r < img.height; r += 2) {
+        const j = (HK.hash(r, 5) - 0.5) * 44 * k;
+        g.drawImage(img, 0, r, img.width, 2, Math.round(left + j), Math.round(top + r - k * 10 * HK.hash(r, 9)), img.width, 2);
+      }
+      g.globalAlpha = 1;
+    }
+
+    /** Baş üstü işaretler: saldırı hazırlığı, fark etme, arama. */
+    drawMark(g, x, y) {
+      const top = y - this.k.height - 9;
+      if (this.state === 'windup') {
+        const w = Math.round(12 * Math.min(1, this.st / this.k.windup));
+        g.fillStyle = '#000'; g.fillRect(x - 7, top + 3, 14, 4);
+        g.fillStyle = '#e0454f'; g.fillRect(x - 6, top + 4, w, 2);
+      } else if (this.markT > 0 && this.mark) {
+        HK.Font.draw(g, this.mark, x + 1, top, { align: 'center', color: this.mark === '!' ? '#e0454f' : '#d4ac3a' });
+      }
+    }
+
     /** Gözler karanlıkta da seçilir. */
     drawEyes(g, camX, camY) {
-      if (this.dead || this.state === 'hidden' || this.kind === 'known' || this.kind === 'grief') return;
+      if (this.dead || this.state === 'hidden') return;
       const x = Math.round(this.x - camX), y = Math.round(this.y - camY);
       if (x < -20 || y < -10 || x > HK.W + 20 || y > HK.H + 30) return;
       if (!HK.World.lineClear(HK.G.player.x, HK.G.player.y, this.x, this.y)) return;
+      this.drawMark(g, x, y);
+      if (this.kind === 'known' || this.kind === 'grief') return;
       if (this.kind === 'shadow') { g.fillStyle = this.alerted ? '#e8e3d4' : '#6a6872'; g.fillRect(x - 2, y - 19, 1, 1); g.fillRect(x + 1, y - 19, 1, 1); }
       else if (this.kind === 'crawler') { g.fillStyle = '#c4343c'; const s = this.face > 0 ? 1 : -1; g.fillRect(x + s * 5, y - 6, 1, 1); g.fillRect(x + s * 7, y - 6, 1, 1); }
       else if (this.kind === 'listener' && this.state !== 'idle') { g.fillStyle = '#c4343c'; g.fillRect(x - 1, y - 17, 2, 2); }

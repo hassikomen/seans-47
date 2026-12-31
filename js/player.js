@@ -39,7 +39,7 @@
     }
     damage(amount, ang) {
       if (this.invuln > 0 || this.dead) return;
-      this.hp = Math.max(0, this.hp - amount);
+      this.hp = Math.max(0, this.hp - amount * HK.Settings.difficulty.dmg);
       this.invuln = 0.75;
       this.kx = Math.cos(ang) * 160; this.ky = Math.sin(ang) * 160;
       HK.FX.hurtAmt = 1; HK.FX.glitch(0.55);
